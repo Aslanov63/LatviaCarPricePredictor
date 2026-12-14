@@ -1,21 +1,23 @@
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+import os
+import secrets
 from pydantic import BaseModel
 from catboost import CatBoostRegressor
 import pandas as pd
 
 app = FastAPI()
 
-#allow requests
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+API_SECRET = os.environ["API_SECRET"]
+if not API_SECRET.strip():
+    raise RuntimeError("API_SECRET must be set")
 
-#secret key
-API_SECRET = "AlishkaAI123!"
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(request, exc):
+    return JSONResponse({"detail": "Invalid car data"}, 422)
+
 
 #load the model
 model = CatBoostRegressor()
@@ -61,7 +63,7 @@ class CarRequest(BaseModel):
 @app.post("/predict")
 def predict_price(req: CarRequest):
     # 1. chech the code
-    if req.access_code != API_SECRET:
+    if not secrets.compare_digest(req.access_code.encode(), API_SECRET.encode()):
         raise HTTPException(status_code=403, detail="ACCESS DECLINED")
 
     car_data = req.model_dump(exclude={"access_code"})
