@@ -21,7 +21,7 @@ df['price'] = df['price'].replace(
 df = df.dropna(subset=['price'])  # remove defected raws
 df['price'] = (
     df['price'].astype(int)
-)  # turn all the column to normal formant (сделали раньше, чтобы фильтры работали)
+)  # Convert prices to integers before applying numeric filters.
 
 
 # 2. FORMATTING THE YEAR COLUMN & AGE
@@ -76,7 +76,7 @@ frequent_models = model_counts[model_counts >= 5].index
 df = df[df['model'].isin(frequent_models)]
 
 
-# 7.TRANSMISSION (ПЕРЕНЕСЛИ ВЫШЕ, ЧТОБЫ СПЕРВА ОЧИСТИТЬ И СКЛЕИТЬ ДУБЛИКАТЫ)
+# 7. Normalize transmission values before merging duplicate records.
 # --- GEARBOX CLEANING & SPLITTING ---
 df['transmission'] = (
     df['transmission'].astype(str).str.lower().str.strip()
@@ -91,7 +91,7 @@ df['transmission'] = df['transmission'].str.replace(r'[\-\(\)]', '', regex=True)
 # 2. Remove digits and extra symbols from transmission string to leave only text type
 df['transmission'] = df['transmission'].astype(str).str.replace(r'\d+', '', regex=True).str.strip()
 
-# Принудительно мапим всё к двум чистым значениям, чтобы убрать разные ручные дубликаты
+# Map common transmission labels to automatic or manual.
 df.loc[df['transmission'].str.contains('auto|akpp|tip|var|rob', na=False), 'transmission'] = 'automatic'
 df.loc[df['transmission'].str.contains('man|mex', na=False), 'transmission'] = 'manual'
 
